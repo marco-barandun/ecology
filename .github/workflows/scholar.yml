@@ -1,0 +1,28 @@
+name: Update citation numbers
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/update_scholar.py
+      - name: Save and publish if the page changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet publications.html && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update citation numbers" publications.html
+          git push
+          # A push made by a workflow may not rebuild the site, so ask for it
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
